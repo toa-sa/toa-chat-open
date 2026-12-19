@@ -17,7 +17,7 @@ final class AgentSessionStore {
     var isLoadingSessions = false
     var sessionsLoadFailed = false
     var loadingSessionIDs: Set<String> = []
-    var visibleModelKeys: Set<String>?
+    var visibleModelRules: ModelVisibilityRules?
     var usingLocalEndpoint = false
     var usingTailscaleEndpoint = false
     var publicTunnelOpen = false
@@ -26,7 +26,7 @@ final class AgentSessionStore {
         projects.first(where: { $0.canonical.hasSuffix("/Default Project") || ($0.name ?? "") == "Default Project" })
     }
     var visibleModels: [AgentModelInfo] {
-        ModelVisibility.filter(models: models, keys: visibleModelKeys)
+        ModelVisibility.filter(models: models, rules: visibleModelRules)
     }
     var endpointModeTitle: String {
         if usingLocalEndpoint { return AgentEndpointMode.local.title }
@@ -66,7 +66,7 @@ final class AgentSessionStore {
         defer { isConfiguring = false }
         eventTask?.cancel()
         probeTask?.cancel()
-        if currentURL != url || currentPassword != password { visibleModelKeys = nil }
+        if currentURL != url || currentPassword != password { visibleModelRules = nil }
         let inferredMode = AgentEndpointStore.inferredMode(for: baseURLString)
         usingLocalEndpoint = inferredMode == .local
         usingTailscaleEndpoint = inferredMode == .tailscale
@@ -119,7 +119,7 @@ final class AgentSessionStore {
     }
 
     func markUnreachable(mode: AgentEndpointMode) {
-        visibleModelKeys = nil
+        visibleModelRules = nil
         usingLocalEndpoint = mode == .local
         usingTailscaleEndpoint = mode == .tailscale
         publicTunnelOpen = false
@@ -130,7 +130,7 @@ final class AgentSessionStore {
     func disconnect() {
         eventTask?.cancel(); eventTask = nil; client = nil; connection = .disconnected
         probeTask?.cancel(); probeTask = nil
-        visibleModelKeys = nil
+        visibleModelRules = nil
         usingLocalEndpoint = false
         usingTailscaleEndpoint = false
         publicTunnelOpen = false
@@ -268,7 +268,7 @@ final class AgentSessionStore {
     private func refreshVisibleModels(using explicitClient: AgentServerClientProtocol? = nil) async {
         guard let client = explicitClient ?? client else { return }
         do {
-            visibleModelKeys = try await client.visibleModelKeys()
+            visibleModelRules = try await client.visibleModelRules()
         } catch is CancellationError {
             return
         } catch {

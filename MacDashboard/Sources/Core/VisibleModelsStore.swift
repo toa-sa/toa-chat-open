@@ -29,7 +29,7 @@ struct VisibleModelInfo: Identifiable, Equatable, Hashable, Sendable {
 
 enum VisibleModelsFileState: Equatable, Sendable {
     case missing
-    case valid(keys: Set<String>)
+    case valid(keys: Set<String>, known: Set<String>?)
     case corrupt
 }
 
@@ -144,36 +144,64 @@ enum VisibleModelsStore {
         return parseFileState(data)
     }
 
+    private static func parseKeys(_ raw: [Any]) -> Set<String> {
+        var keys = Set<String>()
+        for item in raw {
+            guard let value = item as? String else { continue }
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, trimmed.contains("|") else { continue }
+            keys.insert(trimmed)
+        }
+        return keys
+    }
+
     static func parseFileState(_ data: Data) -> VisibleModelsFileState {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let version = object["version"] as? Int, version == schemaVersion,
               let rawModels = object["models"] as? [Any] else {
             return .corrupt
         }
-        if rawModels.isEmpty { return .valid(keys: []) }
-        var keys = Set<String>()
-        for item in rawModels {
-            guard let raw = item as? String else { continue }
-            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty, trimmed.contains("|") else { continue }
-            keys.insert(trimmed)
+        let keys: Set<String>
+        if rawModels.isEmpty {
+            keys = []
+        } else {
+            keys = parseKeys(rawModels)
+            if keys.isEmpty { return .corrupt }
         }
-        return keys.isEmpty ? .corrupt : .valid(keys: keys)
+        var known: Set<String>?
+        if let rawKnown = object["known"] as? [Any] {
+            let parsed = parseKeys(rawKnown)
+            if !parsed.isEmpty { known = parsed }
+        }
+        return .valid(keys: keys, known: known)
     }
 
     static func allowlist(for state: VisibleModelsFileState) -> Set<String>? {
         switch state {
         case .missing, .corrupt: return nil
-        case .valid(let keys): return keys
+        case .valid(let keys, _): return keys
         }
     }
 
-    static func saveAllowlist(keys: Set<String>, configDirectory: String, fileManager: FileManager = .default) throws {
+    /// المحدد عند فتح لوحة الموديلات: المفاتيح المحفوظة + أي موديل جديد لم يكن موجودًا وقت آخر حفظ.
+    static func resolvedSelection(for state: VisibleModelsFileState, catalogKeys: Set<String>) -> Set<String> {
+        switch state {
+        case .missing, .corrupt:
+            return catalogKeys
+        case .valid(let keys, let known):
+            var result = keys.intersection(catalogKeys)
+            if let known { result.formUnion(catalogKeys.subtracting(known)) }
+            return result
+        }
+    }
+
+    static func saveAllowlist(keys: Set<String>, known: Set<String>? = nil, configDirectory: String, fileManager: FileManager = .default) throws {
         let directoryURL = URL(fileURLWithPath: configDirectory)
         if !fileManager.fileExists(atPath: directoryURL.path) {
             try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         }
-        let object: [String: Any] = ["version": schemaVersion, "models": keys.sorted()]
+        var object: [String: Any] = ["version": schemaVersion, "models": keys.sorted()]
+        if let known { object["known"] = known.sorted() }
         var data = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])
         data.append(0x0A)
         let url = fileURL(configDirectory: configDirectory)

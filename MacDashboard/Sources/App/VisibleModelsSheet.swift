@@ -399,13 +399,16 @@ struct VisibleModelsSheet: View {
                 selected = catalogKeys
                 rewrite = true
                 warnings.append("الملف الحالي غير صالح؛ سيُستبدل عند الحفظ.")
-            case .valid(let keys):
+            case .valid(let keys, let known):
                 let unknown = keys.subtracting(catalogKeys)
                 if !unknown.isEmpty {
                     rewrite = true
                     warnings.append("الملف يحتوي \(unknown.count) مفتاحًا لم يعد موجودًا في الخدمة، ولن يُحفظ.")
                 }
-                selected = keys.intersection(catalogKeys)
+                selected = VisibleModelsStore.resolvedSelection(for: fileState, catalogKeys: catalogKeys)
+                if let known, !catalogKeys.subtracting(known).isEmpty {
+                    rewrite = true
+                }
             }
             if result.catalog.failedProjectCount > 0 {
                 warnings.append("تعذّرت قراءة موديلات \(result.catalog.failedProjectCount) من المشاريع.")
@@ -426,7 +429,7 @@ struct VisibleModelsSheet: View {
         saving = true
         saveError = nil
         do {
-            try VisibleModelsStore.saveAllowlist(keys: selected, configDirectory: directory)
+            try VisibleModelsStore.saveAllowlist(keys: selected, known: Set(catalog.map(\.key)), configDirectory: directory)
             saving = false
             model.lastNotice = "تم حفظ الاختيار."
             dismiss()

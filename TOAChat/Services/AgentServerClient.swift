@@ -23,7 +23,7 @@ protocol AgentServerClientProtocol: Sendable {
     func projects() async throws -> [AgentProject]
     func syncedProjects() async throws -> [AgentProject]
     func legacyVisibleProjectIDs() async throws -> [String]?
-    func visibleModelKeys() async throws -> Set<String>?
+    func visibleModelRules() async throws -> ModelVisibilityRules?
     func deleteSession(sessionID: String) async throws
     func sessions(limit: Int, cursor: String?, project: String?) async throws -> (items: [AgentSessionSummary], next: String?)
     func messages(sessionID: String, limit: Int) async throws -> [AgentMessage]
@@ -52,7 +52,7 @@ extension AgentServerClientProtocol {
     }
     func syncedProjects() async throws -> [AgentProject] { try await projects() }
     func legacyVisibleProjectIDs() async throws -> [String]? { nil }
-    func visibleModelKeys() async throws -> Set<String>? { nil }
+    func visibleModelRules() async throws -> ModelVisibilityRules? { nil }
     func deleteSession(sessionID: String) async throws {}
     func allMessages(sessionID: String) async throws -> [AgentMessage] {
         try await messages(sessionID: sessionID, limit: 200)
@@ -171,7 +171,7 @@ struct AgentServerClient: AgentServerClientProtocol {
         return ProjectCatalog.legacyFileIDs(from: data)
     }
 
-    func visibleModelKeys() async throws -> Set<String>? {
+    func visibleModelRules() async throws -> ModelVisibilityRules? {
         let projects = try await projects()
         guard let home = projects.compactMap({ Self.homeDirectory(from: $0.canonical) }).first else { return nil }
         let configDirectory = home + "/.config/" + Self.protocolUsername
@@ -181,7 +181,7 @@ struct AgentServerClient: AgentServerClientProtocol {
                 path: "/api/fs/read/visible-models.json",
                 query: [URLQueryItem(name: "location[directory]", value: configDirectory)]
             )
-            return ModelVisibility.parseAllowlist(data)
+            return ModelVisibility.parse(data)
         } catch AgentClientError.notFound {
             return nil
         }

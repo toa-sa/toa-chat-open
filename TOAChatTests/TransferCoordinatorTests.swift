@@ -13,7 +13,7 @@ private final class MockTransferClient: AgentServerClientProtocol, @unchecked Se
     var importedPayloads: [AgentImportPayload] = []
     var deletedSessionIDs: [String] = []
     var importCalls = 0
-    var visibleModelKeysResult: Set<String>?
+    var visibleModelRulesResult: ModelVisibilityRules?
 
     func serverInfo() async throws -> AgentServerInfo { AgentServerInfo(version: "2.5.1", urls: []) }
     func projects() async throws -> [AgentProject] { [] }
@@ -37,7 +37,7 @@ private final class MockTransferClient: AgentServerClientProtocol, @unchecked Se
     func replyForm(sessionID: String, formID: String, answer: [String: AgentFormValue]) async throws {}
     func cancelForm(sessionID: String, formID: String) async throws {}
     func models(directory: String) async throws -> [AgentModelInfo] { [model] }
-    func visibleModelKeys() async throws -> Set<String>? { visibleModelKeysResult }
+    func visibleModelRules() async throws -> ModelVisibilityRules? { visibleModelRulesResult }
     func defaultModel(directory: String) async throws -> AgentModelInfo? { model }
     func agents(directory: String) async throws -> [AgentAgentInfo] { [AgentAgentInfo(id: "build", name: "Build", mode: "primary", hidden: false)] }
     func switchModel(sessionID: String, model: AgentModelRef) async throws {}
@@ -77,7 +77,7 @@ final class TransferCoordinatorTests: XCTestCase {
     func testTransferUsesOnlyVisibleModels() async throws {
         let (ctx, thread) = try setup()
         let client = MockTransferClient()
-        client.visibleModelKeysResult = ["other|model-y"]
+        client.visibleModelRulesResult = ModelVisibilityRules(visibleKeys: ["other|model-y"], knownKeys: nil)
         let coordinator = TransferCoordinator(context: ctx, client: client)
         coordinator.confirmConsent(project: project, autoTransfer: true)
         await coordinator.enqueueEligible()
@@ -89,7 +89,7 @@ final class TransferCoordinatorTests: XCTestCase {
     func testTransferSucceedsWithVisibleModel() async throws {
         let (ctx, thread) = try setup()
         let client = MockTransferClient()
-        client.visibleModelKeysResult = ["prov|model-x"]
+        client.visibleModelRulesResult = ModelVisibilityRules(visibleKeys: ["prov|model-x"], knownKeys: nil)
         let coordinator = TransferCoordinator(context: ctx, client: client)
         coordinator.confirmConsent(project: project, autoTransfer: true)
         await coordinator.enqueueEligible()

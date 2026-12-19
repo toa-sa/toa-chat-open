@@ -322,23 +322,23 @@ final class TransferCoordinator {
         thread.snapshotHash = TransferPayloadBuilder.contentHash(thread)
         try? context.save()
         let directoryModels = (try? await client.models(directory: project.canonical)) ?? []
-        let visibleKeys: Set<String>?
+        let visibleRules: ModelVisibilityRules?
         do {
-            visibleKeys = try await client.visibleModelKeys()
+            visibleRules = try await client.visibleModelRules()
         } catch let e as AgentClientError {
             if case .network = e { thread.transferState = .pendingTransfer; try? context.save(); lastMessage = "انقطع الاتصال وسيُستأنف النقل." ; return }
-            visibleKeys = nil
+            visibleRules = nil
         } catch is CancellationError {
             return
         } catch {
-            visibleKeys = nil
+            visibleRules = nil
         }
-        let visibleDirectoryModels = ModelVisibility.filter(models: directoryModels, keys: visibleKeys)
+        let visibleDirectoryModels = ModelVisibility.filter(models: directoryModels, rules: visibleRules)
         let preferredModel = visibleDirectoryModels.first(where: { $0.id == thread.modelID || $0.modelID == thread.modelID })
         let defaultModel: AgentModelInfo?
         do {
             if let preferredModel { defaultModel = preferredModel }
-            else if let m = try await client.defaultModel(directory: project.canonical), ModelVisibility.allows(m, keys: visibleKeys) { defaultModel = m }
+            else if let m = try await client.defaultModel(directory: project.canonical), ModelVisibility.allows(m, rules: visibleRules) { defaultModel = m }
             else { defaultModel = visibleDirectoryModels.first }
         } catch let e as AgentClientError {
             if case .network = e { thread.transferState = .pendingTransfer; try? context.save(); lastMessage = "انقطع الاتصال وسيُستأنف النقل." ; return }

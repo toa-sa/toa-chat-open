@@ -35,17 +35,30 @@ final class VisibleModelsStoreTests: XCTestCase {
         XCTAssertNil(VisibleModelsStore.allowlist(for: .missing))
 
         try? VisibleModelsStore.saveAllowlist(keys: ["splash|qwen4", "openrouter|flash"], configDirectory: dir)
-        XCTAssertEqual(VisibleModelsStore.readFileState(configDirectory: dir), .valid(keys: ["splash|qwen4", "openrouter|flash"]))
-        XCTAssertEqual(VisibleModelsStore.allowlist(for: .valid(keys: [])), [])
+        XCTAssertEqual(VisibleModelsStore.readFileState(configDirectory: dir), .valid(keys: ["splash|qwen4", "openrouter|flash"], known: nil))
+        XCTAssertEqual(VisibleModelsStore.allowlist(for: .valid(keys: [], known: nil)), [])
         XCTAssertNil(VisibleModelsStore.allowlist(for: .corrupt))
 
         let url = VisibleModelsStore.fileURL(configDirectory: dir)
         try? Data(#"{"version":2,"models":["a|b"]}"#.utf8).write(to: url)
         XCTAssertEqual(VisibleModelsStore.readFileState(configDirectory: dir), .corrupt)
         try? Data(#"{"version":1,"models":[]}"#.utf8).write(to: url)
-        XCTAssertEqual(VisibleModelsStore.readFileState(configDirectory: dir), .valid(keys: []))
+        XCTAssertEqual(VisibleModelsStore.readFileState(configDirectory: dir), .valid(keys: [], known: nil))
         try? Data(#"{"version":1,"models":[123,"", "bad"]}"#.utf8).write(to: url)
         XCTAssertEqual(VisibleModelsStore.readFileState(configDirectory: dir), .corrupt)
+    }
+
+    func testNewModelNotInKnownAppearsAutomatically() throws {
+        let dir = tempDirectory()
+        let url = VisibleModelsStore.fileURL(configDirectory: dir)
+        try Data(#"{"version":1,"models":["splash|old"],"known":["splash|old","openrouter|hidden"]}"#.utf8).write(to: url)
+        let state = VisibleModelsStore.readFileState(configDirectory: dir)
+        XCTAssertEqual(state, .valid(keys: ["splash|old"], known: ["splash|old", "openrouter|hidden"]))
+        let catalog: Set<String> = ["splash|old", "openrouter|hidden", "splash|brand-new"]
+        XCTAssertEqual(VisibleModelsStore.resolvedSelection(for: state, catalogKeys: catalog), ["splash|old", "splash|brand-new"])
+        try VisibleModelsStore.saveAllowlist(keys: ["splash|old", "splash|brand-new"], known: catalog, configDirectory: dir)
+        let rewritten = VisibleModelsStore.readFileState(configDirectory: dir)
+        XCTAssertEqual(rewritten, .valid(keys: ["splash|old", "splash|brand-new"], known: catalog))
     }
 
     func testUnsavedFileFileHasMode600() throws {

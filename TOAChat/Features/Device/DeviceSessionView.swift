@@ -477,7 +477,7 @@ struct DeviceSessionSettingsSheet: View {
     var body: some View {
         let roles = ToaRoles(dark: toaDark)
         let selected = selectedModel
-        let selectedIsVisible = selected.map { ModelVisibility.allows($0, keys: store.visibleModelKeys) } ?? false
+        let selectedIsVisible = selected.map { ModelVisibility.allows($0, rules: store.visibleModelRules) } ?? false
         let variants = selected?.variants ?? []
         NavigationStack {
             ScrollView {
@@ -644,7 +644,7 @@ struct DeviceSessionSettingsSheet: View {
     }
 
     private func apply() {
-        guard let model = selectedModel, ModelVisibility.allows(model, keys: store.visibleModelKeys) else { dismiss(); return }
+        guard let model = selectedModel, ModelVisibility.allows(model, rules: store.visibleModelRules) else { dismiss(); return }
         working = true
         Task {
             await store.switchModel(sessionID: sessionID, model: model, variant: variantID.isEmpty ? nil : variantID)

@@ -7,10 +7,10 @@ final class ModelVisibilityTests: XCTestCase {
     }
 
     func testParseMissingOrCorruptReturnsNilAll() {
-        XCTAssertNil(ModelVisibility.parseAllowlist(Data("not json".utf8)))
-        XCTAssertNil(ModelVisibility.parseAllowlist(Data(#"{"version":2,"models":["a|b"]}"#.utf8)))
-        XCTAssertNil(ModelVisibility.parseAllowlist(Data(#"{"version":1,"models":"bad"}"#.utf8)))
-        XCTAssertNil(ModelVisibility.parseAllowlist(Data(#"{"version":1,"models":[123,"", "invalid"]}"#.utf8)))
+        XCTAssertNil(ModelVisibility.parse(Data("not json".utf8)))
+        XCTAssertNil(ModelVisibility.parse(Data(#"{"version":2,"models":["a|b"]}"#.utf8)))
+        XCTAssertNil(ModelVisibility.parse(Data(#"{"version":1,"models":"bad"}"#.utf8)))
+        XCTAssertNil(ModelVisibility.parse(Data(#"{"version":1,"models":[123,"", "invalid"]}"#.utf8)))
     }
 
     func testParseValidEmptyMeansNoneAndSubsetKeepsValidKeys() {
@@ -19,24 +19,36 @@ final class ModelVisibilityTests: XCTestCase {
         XCTAssertEqual(parsed, ["splash|qwen4", "venice|inkling-2-mini"])
     }
 
+    func testNewModelNotInKnownIsVisibleAutomatically() {
+        let rules = ModelVisibility.parse(Data(#"{"version":1,"models":["splash|old"],"known":["splash|old","openrouter|hidden"]}"#.utf8))
+        let old = model("old", provider: "splash")
+        let brandNew = model("brand-new", provider: "splash")
+        let hidden = model("hidden", provider: "openrouter")
+        XCTAssertTrue(ModelVisibility.allows(old, rules: rules))
+        XCTAssertTrue(ModelVisibility.allows(brandNew, rules: rules))
+        XCTAssertFalse(ModelVisibility.allows(hidden, rules: rules))
+        let legacy = ModelVisibility.parse(Data(#"{"version":1,"models":["splash|old"]}"#.utf8))
+        XCTAssertFalse(ModelVisibility.allows(brandNew, rules: legacy))
+    }
+
     func testFilterAndAllowsUseProviderAndModelKey() {
         let models = [model("same", provider: "venice"), model("same", provider: "splash"), model("other", provider: "openrouter")]
-        let keys: Set<String> = ["splash|same"]
-        XCTAssertEqual(ModelVisibility.filter(models: models, keys: keys).map { ModelVisibility.key(for: $0) }, ["splash|same"])
-        XCTAssertFalse(ModelVisibility.allows(models[0], keys: keys))
-        XCTAssertTrue(ModelVisibility.allows(models[1], keys: keys))
-        XCTAssertEqual(ModelVisibility.filter(models: models, keys: nil).count, 3)
+        let rules = ModelVisibilityRules(visibleKeys: ["splash|same"], knownKeys: nil)
+        XCTAssertEqual(ModelVisibility.filter(models: models, rules: rules).map { ModelVisibility.key(for: $0) }, ["splash|same"])
+        XCTAssertFalse(ModelVisibility.allows(models[0], rules: rules))
+        XCTAssertTrue(ModelVisibility.allows(models[1], rules: rules))
+        XCTAssertEqual(ModelVisibility.filter(models: models, rules: nil).count, 3)
     }
 
     @MainActor
-    func testSessionStoreVisibleModelsUsesAllowlist() {
+    func testSessionStoreVisibleModelsUsesRules() {
         let store = AgentSessionStore(client: StoreClientStub())
         store.models = [model("same", provider: "venice"), model("same", provider: "splash")]
-        store.visibleModelKeys = ["splash|same"]
+        store.visibleModelRules = ModelVisibilityRules(visibleKeys: ["splash|same"], knownKeys: nil)
         XCTAssertEqual(store.visibleModels.map(\.providerID), ["splash"])
-        store.visibleModelKeys = []
+        store.visibleModelRules = ModelVisibilityRules(visibleKeys: [], knownKeys: nil)
         XCTAssertTrue(store.visibleModels.isEmpty)
-        store.visibleModelKeys = nil
+        store.visibleModelRules = nil
         XCTAssertEqual(store.visibleModels.count, 2)
     }
 }
@@ -95,8 +107,9 @@ final class AgentVisibleModelKeysTests: XCTestCase {
             return (404, Data())
         }
         let client = try AgentServerClient(baseURL: URL(string: "https://agent.example.invalid")!, password: "secret", session: session)
-        let keys = try await client.visibleModelKeys()
-        XCTAssertEqual(keys, ["splash|qwen4"])
+        let rules = try await client.visibleModelRules()
+        XCTAssertEqual(rules?.visibleKeys, ["splash|qwen4"])
+        XCTAssertNil(rules?.knownKeys)
     }
 
     func testVisibleModelKeysMissingFileMeansAll() async throws {
@@ -110,7 +123,7 @@ final class AgentVisibleModelKeysTests: XCTestCase {
             return (404, Data())
         }
         let client = try AgentServerClient(baseURL: URL(string: "https://agent.example.invalid")!, password: "secret", session: session)
-        let keys = try await client.visibleModelKeys()
-        XCTAssertNil(keys)
+        let rules = try await client.visibleModelRules()
+        XCTAssertNil(rules)
     }
 }
