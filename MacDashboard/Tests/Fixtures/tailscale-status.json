@@ -1,0 +1,19 @@
+{
+  "BackendState": "Running",
+  "CertDomains": null,
+  "MagicDNSSuffix": "tailnet-example.ts.net",
+  "Self": {
+    "HostName": "studio-mac",
+    "DNSName": "studio-mac.tailnet-example.ts.net.",
+    "OS": "macOS",
+    "Online": true
+  },
+  "ExitNodeStatus": { "ID": "node-exit", "Online": true },
+  "Peer": {
+    "p1": { "HostName": "phone", "OS": "iOS", "Online": true, "ExitNode": false, "ExitNodeOption": false },
+    "p2": { "HostName": "tablet", "OS": "iOS", "Online": false, "ExitNode": false, "ExitNodeOption": false },
+    "p3": { "HostName": "home-router", "OS": "linux", "Online": true, "ExitNode": true, "ExitNodeOption": true },
+    "p4": { "HostName": "office-mini", "OS": "macOS", "Online": true, "ExitNode": false, "ExitNodeOption": false },
+    "p5": { "HostName": "laptop", "OS": "windows", "Online": false, "ExitNode": false, "ExitNodeOption": false }
+  }
+}

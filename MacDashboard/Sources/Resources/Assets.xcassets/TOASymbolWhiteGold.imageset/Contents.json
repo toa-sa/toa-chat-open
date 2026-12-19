@@ -1,0 +1,15 @@
+{
+  "images" : [
+    {
+      "filename" : "TOASymbolWhiteGold.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "toa",
+    "version" : 1
+  },
+  "properties" : {
+    "preserves-vector-representation" : true
+  }
+}

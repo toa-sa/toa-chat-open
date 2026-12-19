@@ -1,0 +1,10 @@
+dist/
+DerivedData/
+build/
+*.ipa
+*.xcarchive
+.env
+Local.xcconfig
+.DS_Store
+TOAChat.xcodeproj/xcuserdata/
+TOAChat.xcodeproj/project.xcworkspace/xcuserdata/

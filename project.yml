@@ -1,0 +1,127 @@
+name: TOAChat
+options:
+  bundleIdPrefix: sa.toa
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: ar
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+    MARKETING_VERSION: "1.3.4"
+    CURRENT_PROJECT_VERSION: "6"
+targets:
+  TOAChat:
+    type: application
+    platform: iOS
+    sources:
+      - path: TOAChat
+        excludes:
+          - Resources/Info.plist
+    info:
+      path: TOAChat/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: TOA Chat
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar]
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSFaceIDUsageDescription: "يُستخدم Face ID لقفل التطبيق وحماية محادثاتك."
+        NSCameraUsageDescription: "يُستخدم الكاميرا لالتقاط صورة وإرفاقها في المحادثة."
+        NSMicrophoneUsageDescription: "يُستخدم الميكروفون لتحويل كلامك إلى نص في المحادثة."
+        NSSpeechRecognitionUsageDescription: "يُستخدم التعرّف على الكلام لتحويل صوتك إلى نص."
+        NSLocalNetworkUsageDescription: "يُستخدم للاتصال بخدمة الماك على شبكتك المحلية."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sa.toa.chat
+        PRODUCT_NAME: TOAChat
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+  TOAChatTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TOAChatTests
+    dependencies:
+      - target: TOAChat
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sa.toa.chat.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  TOAChatUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TOAChatUITests
+    dependencies:
+      - target: TOAChat
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sa.toa.chat.uitests
+        TEST_TARGET_NAME: TOAChat
+        GENERATE_INFOPLIST_FILE: YES
+
+  TOAChatControl:
+    type: application
+    platform: macOS
+    sources:
+      - path: MacDashboard/Sources
+      - path: TOAChat/Brand/ToaColor.swift
+      - path: TOAChat/Brand/ToaComponents.swift
+      - path: TOAChat/Resources/Cairo[slnt,wght].ttf
+        buildPhase: resources
+      - path: TOAChat/Resources/Montserrat[wght].ttf
+        buildPhase: resources
+      - path: TOAChat/Resources/IBMPlexSansArabic-Regular.ttf
+        buildPhase: resources
+      - path: TOAChat/Resources/IBMPlexSansArabic-Medium.ttf
+        buildPhase: resources
+      - path: TOAChat/Resources/IBMPlexSansArabic-SemiBold.ttf
+        buildPhase: resources
+      - path: TOAChat/Resources/IBMPlexSansArabic-Bold.ttf
+        buildPhase: resources
+      - path: TOAChat/Resources/IBM-Plex-OFL.txt
+        buildPhase: resources
+    info:
+      path: MacDashboard/Info.plist
+      properties:
+        CFBundleDisplayName: لوحة الاتصال
+        LSMinimumSystemVersion: "14.0"
+        CFBundleShortVersionString: "1.3"
+        CFBundleVersion: "4"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sa.toa.chat.control
+        PRODUCT_NAME: TOAChatControl
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
+        MARKETING_VERSION: "1.3"
+        CURRENT_PROJECT_VERSION: "4"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+
+  TOAChatControlTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: MacDashboard/Tests
+    dependencies:
+      - target: TOAChatControl
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: sa.toa.chat.control.tests
+        GENERATE_INFOPLIST_FILE: YES
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/TOAChatControl.app/Contents/MacOS/TOAChatControl"
+        BUNDLE_LOADER: "$(TEST_HOST)"
