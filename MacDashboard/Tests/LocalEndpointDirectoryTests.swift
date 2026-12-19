@@ -36,6 +36,13 @@ final class LocalEndpointDirectoryTests: XCTestCase {
         XCTAssertTrue(LocalEndpointDirectory.record(ip: "bad", defaults: makeDefaults()).isEmpty)
     }
 
+    func testVisibleEntriesCapsAtTwoAndKeepsActiveEndpoint() {
+        let entries = (0..<5).map { LocalEndpointEntry(subnetPrefix: "10.0.\($0)", name: "شبكة \($0)", ip: "10.0.\($0).1") }
+        XCTAssertEqual(LocalEndpointDirectory.visibleEntries(entries, activeIP: "10.0.4.1").map(\.subnetPrefix), ["10.0.0", "10.0.4"])
+        XCTAssertEqual(LocalEndpointDirectory.visibleEntries(entries, activeIP: "10.0.1.1").map(\.subnetPrefix), ["10.0.0", "10.0.1"])
+        XCTAssertEqual(LocalEndpointDirectory.visibleEntries(Array(entries.prefix(2)), activeIP: nil).count, 2)
+    }
+
     func testSubnetPrefixValidation() {
         XCTAssertEqual(LocalEndpointDirectory.subnetPrefix(of: "192.168.1.50"), "192.168.1")
         XCTAssertNil(LocalEndpointDirectory.subnetPrefix(of: "TOA.local"))

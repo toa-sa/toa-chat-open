@@ -315,8 +315,8 @@ final class DashboardModelTests: XCTestCase {
         await model.tick()
 
         XCTAssertEqual(notified.value.count, 1)
-        XCTAssertEqual(notified.value.first, "قفل الباب العام تلقائيًا بعد انتهاء المدة.")
-        XCTAssertEqual(model.lastNotice, "قفل الباب العام تلقائيًا بعد انتهاء المدة.")
+        XCTAssertEqual(notified.value.first, "تم إغلاق OpenTunnel تلقائيًا بعد انتهاء المدة.")
+        XCTAssertEqual(model.lastNotice, "تم إغلاق OpenTunnel تلقائيًا بعد انتهاء المدة.")
     }
 
     func testLaunchAtLoginToggle() {

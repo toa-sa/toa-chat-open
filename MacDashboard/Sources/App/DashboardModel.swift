@@ -273,7 +273,7 @@ final class DashboardModel {
             tunnelOpen = true
             let chosen = minutes ?? autoCloseMinutes
             autoCloseTimer = chosen > 0 ? .starting(minutes: chosen, now: now()) : nil
-            lastNotice = "الباب العام مفتوح. انسخ الرابط الجديد للجوال."
+            lastNotice = "OpenTunnel مفتوح. انسخ الرابط الجديد للجوال."
             await refreshNow()
             if tunnelOpen, tunnelURL == nil {
                 for _ in 0..<8 {
@@ -305,11 +305,11 @@ final class DashboardModel {
             tunnelURL = nil
             autoCloseTimer = nil
             if autoClosed {
-                let message = "قفل الباب العام تلقائيًا بعد انتهاء المدة."
+                let message = "تم إغلاق OpenTunnel تلقائيًا بعد انتهاء المدة."
                 lastNotice = message
                 notifyUser(message)
             } else {
-                lastNotice = "تم إيقاف الباب العام."
+                lastNotice = "تم إيقاف OpenTunnel."
             }
             await refreshNow()
         } catch {

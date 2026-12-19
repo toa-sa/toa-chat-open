@@ -5,7 +5,7 @@ enum RemoteAccessError: Error, Equatable {
     case commandFailed(String)
 }
 
-/// يشغّل ويطفي الباب العام لخدمة الماك.
+/// يشغّل ويطفي OpenTunnel لخدمة الماك.
 ///
 /// تنبيه: `service set remote …` **يعيد تشغيل خدمة الماك**، وأي جلسة قائمة تنقطع لحظيًا.
 /// الواجهة مسؤولة عن تأكيد المستخدم قبل أي تبديل.

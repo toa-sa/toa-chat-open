@@ -85,7 +85,7 @@ enum AgentEndpointMode: String, CaseIterable, Identifiable, Sendable {
         case .tailscale:
             return "ما وصلنا للماك عبر Tailscale. تأكد أن Tailscale شغال على الجوال وعلى الماك مع Serve، أو استخدم الشبكة المحلية مع Tailscale على الراوتر، أو بدّل المسار إلى OpenTunnel."
         case .openTunnel:
-            return "ما وصلنا للماك عبر OpenTunnel. تأكد أن الباب العام مفتوح والرابط محدّث، أو افتحه من لوحة الاتصال."
+            return "ما وصلنا للماك عبر OpenTunnel. تأكد أن OpenTunnel مفتوح والرابط محدّث، أو افتحه من لوحة الاتصال."
         }
     }
 }

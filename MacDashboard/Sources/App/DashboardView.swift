@@ -90,7 +90,7 @@ struct DashboardView: View {
                 ToaAppHeader(
                     symbol: "TOASymbolWhiteGold",
                     title: "TOA Chat",
-                    subtitle: "لوحة اتصال الماك — شغّل الخدمة والباب العام وتحكم بالموديلات الظاهرة.",
+                    subtitle: "لوحة اتصال الماك — شغّل الخدمة وOpenTunnel وتحكم بالموديلات الظاهرة.",
                     onSettings: { showVisibleModels = true }
                 ) {
                     EmptyView()
@@ -253,7 +253,7 @@ struct DashboardView: View {
     // MARK: - Primary card: the public door
 
     private var tunnelCard: some View {
-        DashboardCard(title: "الباب العام (OpenTunnel)", icon: "network", emphasized: true, fillsHeight: true) {
+        DashboardCard(title: "OpenTunnel", icon: "network", emphasized: true, fillsHeight: true) {
             HStack(spacing: ToaLayout.Space.s2) {
                 statusDot(model.tunnelOpen ? ToaPalette.warning : ToaPalette.success)
                 Text(verbatim: model.tunnelOpen ? "مفتوح" : "مقفل")
@@ -267,13 +267,13 @@ struct DashboardView: View {
                 Spacer(minLength: 0)
             }
             if model.tunnelOpen, model.tailscale?.backend == .running {
-                Text(verbatim: "Tailscale شغال مع الباب العام. يفضّل إيقاف أحدهما.")
+                Text(verbatim: "Tailscale شغال مع OpenTunnel. يفضّل إيقاف أحدهما.")
                     .font(DashboardFonts.secondaryStrong)
                     .foregroundStyle(ToaPalette.warningText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if model.tunnelOpen, model.autoCloseTimer == nil, model.autoCloseMinutes > 0 {
-                Text(verbatim: "الباب مفتوح من خارج اللوحة، فما فيه قفل تلقائي.")
+                Text(verbatim: "OpenTunnel مفتوح من خارج اللوحة، فما فيه قفل تلقائي.")
                     .font(DashboardFonts.secondary)
                     .foregroundStyle(ToaPalette.secondaryText)
             }
@@ -309,7 +309,7 @@ struct DashboardView: View {
                         ProgressView().controlSize(.small)
                             .tint(model.tunnelOpen ? ToaPalette.ivory : ToaPalette.brandGreen)
                     }
-                    Label(model.tunnelOpen ? "إيقاف الباب العام" : "تشغيل الباب العام",
+                    Label(model.tunnelOpen ? "إيقاف OpenTunnel" : "تشغيل OpenTunnel",
                           systemImage: model.tunnelOpen ? "stop.circle.fill" : "power")
                 }
                 .frame(maxWidth: .infinity)
@@ -323,7 +323,7 @@ struct DashboardView: View {
                 Spacer(minLength: 0)
                 autoCloseMenu
             }
-            Text(verbatim: "تشغيل الباب أو إيقافه يعيد تشغيل خدمة الماك لحظيًا.")
+            Text(verbatim: "تشغيل OpenTunnel أو إيقافه يعيد تشغيل خدمة الماك لحظيًا.")
                 .font(DashboardFonts.secondary)
                 .foregroundStyle(ToaPalette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -388,7 +388,7 @@ struct DashboardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 4) {
-                Text(verbatim: "المنفذ")
+                Text(verbatim: "المنفذ (Port)")
                     .font(DashboardFonts.labelSmall)
                     .foregroundStyle(ToaPalette.secondaryText)
                 Text(verbatim: String(servicePort))
@@ -413,8 +413,14 @@ struct DashboardView: View {
                     .foregroundStyle(ToaPalette.secondaryText)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(model.localEndpoints) { endpoint in
+                    ForEach(visibleLocalEndpoints) { endpoint in
                         localEndpointRow(endpoint)
+                    }
+                    if hiddenLocalEndpointCount > 0 {
+                        Text(verbatim: hiddenEndpointNotice(hiddenLocalEndpointCount))
+                            .font(DashboardFonts.secondary)
+                            .foregroundStyle(ToaPalette.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -424,22 +430,45 @@ struct DashboardView: View {
                     Text(verbatim: "Tailscale: \(tailscaleText(ts))")
                         .font(DashboardFonts.label)
                         .foregroundStyle(ToaPalette.ink)
-                }
-                if ts.backend == .running, !ts.serveConfigured {
-                    Button { pending = .prepareServe } label: {
-                        Label("تجهيز Serve", systemImage: "lock.shield")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 4)
+                    if ts.backend == .running, !ts.serveConfigured {
+                        Button { pending = .prepareServe } label: {
+                            Label("تجهيز Tailscale Serve", systemImage: "lock.shield")
+                        }
+                        .buttonStyle(.toa(.secondary, small: true))
+                        .disabled(model.isBusy)
+                        .fixedSize()
                     }
-                    .buttonStyle(.toa(.secondary, small: true))
-                    .disabled(model.isBusy)
-                } else if ts.backend == .running, !ts.httpsEnabled {
-                    Text(verbatim: "فعّل HTTPS من لوحة Tailscale لمسار Tailscale.")
+                }
+                if ts.backend == .running, ts.serveConfigured, !ts.httpsEnabled {
+                    Text(verbatim: "فعّل HTTPS في Tailscale حتى يعمل المسار.")
                         .font(DashboardFonts.secondary)
                         .foregroundStyle(ToaPalette.warningText)
+                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
         .frame(maxWidth: .infinity, minHeight: 200, alignment: .topLeading)
+    }
+
+    private var visibleLocalEndpoints: [LocalEndpointEntry] {
+        LocalEndpointDirectory.visibleEntries(model.localEndpoints, activeIP: model.localAddress)
+    }
+
+    private var hiddenLocalEndpointCount: Int {
+        max(0, model.localEndpoints.count - visibleLocalEndpoints.count)
+    }
+
+    private func hiddenEndpointNotice(_ count: Int) -> String {
+        switch count {
+        case 1: return "وفيه عنوان إضافي محفوظ في «جهازي»."
+        case 2: return "وفيه عنوانان إضافيان محفوظان في «جهازي»."
+        case 3...10: return "وفيه \(count) عناوين إضافية محفوظة في «جهازي»."
+        default: return "وفيه \(count) عنوانًا إضافيًا محفوظًا في «جهازي»."
+        }
     }
 
     private func localEndpointRow(_ endpoint: LocalEndpointEntry) -> some View {
@@ -449,11 +478,14 @@ struct DashboardView: View {
                 Text(verbatim: endpoint.name)
                     .font(DashboardFonts.labelSmall)
                     .foregroundStyle(ToaPalette.ink)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                 Circle().fill(status.color).frame(width: 7, height: 7)
                 Text(verbatim: status.text)
                     .font(DashboardFonts.secondary)
                     .foregroundStyle(ToaPalette.secondaryText)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
                 Button { copyText(model.url(for: endpoint)) } label: {
                     Image(systemName: "doc.on.doc")
@@ -559,8 +591,8 @@ struct DashboardView: View {
 
     private func alertTitle(for action: PendingAction) -> String {
         switch action {
-        case .openTunnel: return "تشغيل الباب العام؟"
-        case .closeTunnel: return "إيقاف الباب العام؟"
+        case .openTunnel: return "تشغيل OpenTunnel؟"
+        case .closeTunnel: return "إيقاف OpenTunnel؟"
         case .restartService: return "إعادة تشغيل خدمة الماك؟"
         case .prepareServe: return "تجهيز Tailscale Serve؟"
         }

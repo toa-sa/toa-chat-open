@@ -20,6 +20,19 @@ enum LocalEndpointDirectory {
     /// لا توجد عناوين افتراضية: تُسجَّل الشبكات تلقائيًا عند اتصال الماك بها.
     static let defaultSeeds: [LocalEndpointEntry] = []
 
+    /// عدد العناوين المعروضة في بطاقة «الاتصال المباشر» باللوحة.
+    static let visibleLimit = 2
+
+    /// يعرض بحد أقصى عنوانين، ويضمن ظهور عنوان الشبكة النشطة حتى لو كان خارج أول عنوانين.
+    static func visibleEntries(_ entries: [LocalEndpointEntry], activeIP: String?, limit: Int = visibleLimit) -> [LocalEndpointEntry] {
+        guard limit > 0, entries.count > limit else { return entries }
+        var visible = Array(entries.prefix(limit))
+        if let activeIP, let active = entries.first(where: { $0.ip == activeIP }), !visible.contains(active) {
+            visible[visible.count - 1] = active
+        }
+        return visible
+    }
+
     static func subnetPrefix(of ip: String) -> String? {
         let parts = ip.split(separator: ".")
         guard parts.count == 4 else { return nil }

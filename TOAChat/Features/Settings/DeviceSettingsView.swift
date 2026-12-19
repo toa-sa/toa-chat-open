@@ -146,17 +146,17 @@ struct DeviceSettingsView: View {
                         Image(systemName: "network").font(.system(size: 14, weight: .semibold)).foregroundStyle(ToaColor.accent)
                         Text(verbatim: "ما هو OpenTunnel؟").font(ToaFont.cairo(15, .bold)).foregroundStyle(roles.textPrimary)
                     }
-                    Text(verbatim: "هذه الصفحة تربط التطبيق بخدمة الوكيل على الماك عبر OpenTunnel. تقدر تسوّيها بنفسك من جهاز الماك: شغّل خدمة الوكيل، ثم فعّل الربط البعيد، والصق رابط HTTPS الناتج هنا مع كلمة السر.")
+                    Text(verbatim: "هذه الصفحة تربط التطبيق بخدمة Agent على الماك عبر OpenTunnel. تقدر تسوّيها بنفسك من جهاز الماك: شغّل خدمة Agent، ثم شغّل OpenTunnel، والصق رابط HTTPS الناتج هنا مع كلمة السر.")
                         .font(ToaFont.plex(14))
                         .foregroundStyle(roles.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    wizardStep(1, title: "شغّل خدمة الوكيل على الماك", detail: "من تطبيق سطح المكتب، أو من الطرفية بأمر الخدمة (service start).", command: nil, roles: roles)
-                    wizardStep(2, title: "فعّل الربط البعيد OpenTunnel", detail: "من Terminal على الماك شغّل الأمر التالي ووافق مرة واحدة، أو استخدم سكربت الإعداد المرفق في المشروع:", command: "pair --remote --yes", roles: roles)
+                    wizardStep(1, title: "شغّل خدمة Agent على الماك", detail: "من تطبيق سطح المكتب، أو من الطرفية بأمر الخدمة (service start).", command: nil, roles: roles)
+                    wizardStep(2, title: "فعّل OpenTunnel", detail: "من الطرفية على الماك شغّل الأمر التالي ووافق مرة واحدة، أو استخدم سكربت الإعداد المرفق في المشروع:", command: "pair --remote --yes", roles: roles)
                     wizardStep(3, title: "انسخ الرابط وكلمة السر", detail: "الرابط يبدأ بـ \u{2066}https://\u{2069}، وكلمة السر موجودة في ملف إعدادات الخدمة على الماك (\u{2066}service.json\u{2069}). لا تشاركهما.", command: nil, roles: roles)
-                    wizardStep(4, title: "اربط التطبيق", detail: "اضغط «إضافة عنوان الخدمة»، الصق الرابط، أضف كلمة السر، اضغط حفظ ثم اختيار الاتصال. لخصوصية أعلى استخدم Tailscale بدل الرابط العام.", command: nil, roles: roles)
+                    wizardStep(4, title: "اربط التطبيق", detail: "أضف عنوان الشبكة المحلية أو Tailscale أو OpenTunnel، وأدخل كلمة السر، واضغط حفظ ثم اختبار الاتصال. لخصوصية أعلى استخدم الشبكة المحلية أو Tailscale.", command: nil, roles: roles)
 
-                    Text(verbatim: "بعد الاتصال تشتغل جلسات «جهازي» من أي مكان بدون فتح منافذ الراوتر، والرابط والسر مخفيان هنا للحفاظ على خصوصيتك.")
+                    Text(verbatim: "بعد الاتصال تشتغل جلسات «جهازي» من أي مكان بدون فتح منافذ في الراوتر، والرابط وكلمة السر مخفيان هنا للحفاظ على خصوصيتك.")
                         .font(ToaFont.plex(14))
                         .foregroundStyle(roles.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -515,8 +515,8 @@ struct DeviceSettingsView: View {
     private func modeTitle(_ mode: AgentEndpointMode) -> String {
         switch mode {
         case .local: return "الشبكة المحلية"
-        case .tailscale: return "Tailscale (خاص)"
-        case .openTunnel: return "OpenTunnel (عام)"
+        case .tailscale: return "Tailscale"
+        case .openTunnel: return "OpenTunnel"
         }
     }
 
@@ -586,13 +586,13 @@ struct DeviceSettingsView: View {
         let tint: Color
         if isTailscale {
             icon = "lock.shield.fill"
-            title = "اتصال خاص عبر Tailscale"
+            title = "اتصال عبر Tailscale"
             detail = "الاتصال داخل شبكتك الخاصة ومشفّر. حافظ على قفل شاشة الآيفون والماك وعلى حساب Tailscale."
             tint = ToaColor.success
         } else if isPublicTunnel {
             icon = "exclamationmark.shield"
-            title = "اتصال عبر OpenTunnel العام"
-            detail = "الرابط عام لكنه محمي بكلمة السر. استخدم كلمة سر قوية، ولا تشارك الرابط، ولخصوصية أعلى انتقل إلى الشبكة المحلية أو Tailscale."
+            title = "اتصال عبر OpenTunnel"
+            detail = "رابط HTTPS مؤقت عام، لكنه محمي بكلمة السر. استخدم كلمة سر قوية، ولا تشارك الرابط، ولخصوصية أعلى انتقل إلى الشبكة المحلية أو Tailscale."
             tint = ToaColor.warning
         } else if isLocal {
             icon = isEncryptedLocal ? "lock.shield.fill" : "exclamationmark.shield"

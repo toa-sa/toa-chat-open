@@ -44,10 +44,10 @@ final class HealthSummaryTests: XCTestCase {
     }
 
     func testWarnWhenTunnelOpen() {
-        let result = HealthSummary.evaluate(service: .running(version: "2.5.1"), tailscale: runningTailscale(),
+        let result = HealthSummary.evaluate(service: .running(version: "2.5.1"), tailscale: nil,
                                             tunnelOpen: true, sleepSuspended: true, power: nil)
         XCTAssertEqual(result.level, .warn)
-        XCTAssertTrue(result.text.contains("مفتوح"))
+        XCTAssertTrue(result.text.contains("OpenTunnel مفتوح"))
     }
 
     func testWarnBothTailscaleAndTunnelOpenTogether() {

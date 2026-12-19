@@ -62,7 +62,10 @@ final class IdentitySnapshotTests: XCTestCase {
     }
 
     private func makeModel(configPath: String, session: URLSession, runner: FakeRunner = FakeRunner(), tailscaleCLIPath: String? = nil) -> DashboardModel {
-        DashboardModel(
+        let suite = "snapshot-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return DashboardModel(
             runner: runner,
             cliPath: nil,
             tailscaleCLIPath: tailscaleCLIPath,
@@ -71,6 +74,7 @@ final class IdentitySnapshotTests: XCTestCase {
             port: 49374,
             session: session,
             sleepGuard: SnapSleepGuard(),
+            defaults: defaults,
             launchAtLogin: FakeLaunchAtLogin()
         )
     }
@@ -109,7 +113,7 @@ final class IdentitySnapshotTests: XCTestCase {
         ])
         let openModel = makeModel(configPath: openConfig.path, session: session, runner: openRunner, tailscaleCLIPath: "/fake/tailscale")
         openModel.autoCloseTimer = AutoCloseTimer(deadline: Date().addingTimeInterval(12 * 60))
-        openModel.lastNotice = "الباب العام مفتوح. انسخ الرابط الجديد للجوال."
+        openModel.lastNotice = "OpenTunnel مفتوح. انسخ الرابط الجديد للجوال."
         let openDashboard = try renderPNG(DashboardView(model: openModel), size: CGSize(width: 1000, height: 700))
         try save(openDashboard, as: "mac_identity_open.png")
 
@@ -159,5 +163,44 @@ final class IdentitySnapshotTests: XCTestCase {
             size: CGSize(width: 680, height: 610)
         )
         try save(warningSheet, as: "mac_identity_sheet_warning.png")
+    }
+
+    func testRenderManyLocalEndpointsCard() throws {
+        XCTAssertTrue(DashboardFonts.register())
+        let suite = "snapshot-many-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let entries = [
+            LocalEndpointEntry(subnetPrefix: "192.168.8", name: "البيت", ip: "192.168.8.223"),
+            LocalEndpointEntry(subnetPrefix: "192.168.7", name: "المتنقل", ip: "192.168.7.190"),
+            LocalEndpointEntry(subnetPrefix: "192.168.0", name: "شبكة المكتب", ip: "192.168.0.223"),
+            LocalEndpointEntry(subnetPrefix: "10.10.0", name: "شبكة الضيوف الطويلة جدًا", ip: "10.10.0.55"),
+            LocalEndpointEntry(subnetPrefix: "172.16.4", name: "شبكة الاحتياط", ip: "172.16.4.20")
+        ]
+        if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: LocalEndpointDirectory.defaultsKey) }
+        let config = try makeConfig(#"{"port":49374,"password":"secret"}"#)
+        defer { try? FileManager.default.removeItem(at: config) }
+        SnapURLProtocol.handler = { request in
+            if request.url?.path == "/api/info" { return (200, Data(#"{"version":"2.5.1"}"#.utf8)) }
+            return (404, Data())
+        }
+        let model = DashboardModel(
+            runner: FakeRunner(),
+            cliPath: nil,
+            tailscaleCLIPath: nil,
+            localAddressProvider: { "192.168.0.223" },
+            configPath: config.path,
+            port: 49374,
+            session: makeSession(),
+            sleepGuard: SnapSleepGuard(),
+            defaults: defaults,
+            launchAtLogin: FakeLaunchAtLogin()
+        )
+        model.serviceHealth = .running(version: "2.5.1")
+        model.localAddress = "192.168.0.223"
+        model.localEndpoints = entries
+        model.tailscale = TailscaleInfo(backend: .running, dnsName: "studio-mac.tailnet-example.ts.net", httpsEnabled: true, onlinePeers: 1, totalPeers: 1, exitNodeName: nil, serveConfigured: false)
+        let image = try renderPNG(DashboardView(model: model), size: CGSize(width: 1000, height: 700))
+        try save(image, as: "mac_identity_many_endpoints.png")
     }
 }

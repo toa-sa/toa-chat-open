@@ -28,11 +28,11 @@ enum HealthSummary {
         }
 
         if tunnelOpen, let tailscale, tailscale.backend == .running {
-            return (.warn, "Tailscale وOpenTunnel شغالان معًا والباب العام مفتوح. أوقف OpenTunnel.")
+            return (.warn, "Tailscale وOpenTunnel شغالان معًا. أوقف OpenTunnel.")
         }
 
         if tunnelOpen {
-            return (.warn, "الباب العام مفتوح على الإنترنت. يفضّل تقفله.")
+            return (.warn, "OpenTunnel مفتوح على الإنترنت. يفضّل إيقافه.")
         }
 
         if let tailscale, tailscale.backend != .running, !localAvailable {

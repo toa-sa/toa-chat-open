@@ -251,9 +251,9 @@ struct DeviceHomeView: View {
                 }
             }
             if store.usingTailscaleEndpoint, store.publicTunnelOpen {
-                connectionWarning("تنبيه: الباب العام (OpenTunnel) مفتوح مع Tailscale. يفضّل إيقافه من لوحة الاتصال.", roles: roles)
+                connectionWarning("تنبيه: OpenTunnel مفتوح مع Tailscale. يفضّل إيقافه من لوحة الاتصال.", roles: roles)
             } else if store.usingLocalEndpoint, store.publicTunnelOpen {
-                connectionWarning("تنبيه: الباب العام (OpenTunnel) مفتوح مع الشبكة المحلية. يفضّل إيقافه من لوحة الاتصال.", roles: roles)
+                connectionWarning("تنبيه: OpenTunnel مفتوح مع الشبكة المحلية. يفضّل إيقافه من لوحة الاتصال.", roles: roles)
             } else if !store.usingTailscaleEndpoint && !store.usingLocalEndpoint, store.tailscaleReachableWhileOnOpenTunnel {
                 connectionWarning("تنبيه: Tailscale شغال مع OpenTunnel. أوقف أحدهما.", roles: roles)
             }

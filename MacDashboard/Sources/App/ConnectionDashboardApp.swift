@@ -124,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let summary = model.summary
         statusMenuItem?.title = summary.text
         statusMenuItem?.image = symbolImage(model.menuBarIconName)
-        tunnelMenuItem?.title = model.tunnelOpen ? "الباب العام: مفتوح" : "الباب العام: مقفل"
+        tunnelMenuItem?.title = model.tunnelOpen ? "OpenTunnel: مفتوح" : "OpenTunnel: مقفل"
     }
 
     private func symbolImage(_ name: String) -> NSImage? {

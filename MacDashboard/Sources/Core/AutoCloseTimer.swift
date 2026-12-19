@@ -1,6 +1,6 @@
 import Foundation
 
-/// مؤقت الإغلاق التلقائي للباب العام. نموذج محض: لا يعرف شيئًا عن الوقت الحقيقي.
+/// مؤقت الإغلاق التلقائي لـ OpenTunnel. نموذج محض: لا يعرف شيئًا عن الوقت الحقيقي.
 struct AutoCloseTimer: Equatable, Sendable {
     let deadline: Date
 

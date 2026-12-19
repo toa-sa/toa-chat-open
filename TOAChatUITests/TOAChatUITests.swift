@@ -57,7 +57,7 @@ final class TOAChatUITests: XCTestCase {
         XCTAssertTrue(deviceRow.waitForExistence(timeout: 5))
         deviceRow.tap()
         XCTAssertTrue(app.staticTexts["ما هو OpenTunnel؟"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "فعّل الربط البعيد")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "فعّل OpenTunnel")).firstMatch.exists)
     }
 
 }

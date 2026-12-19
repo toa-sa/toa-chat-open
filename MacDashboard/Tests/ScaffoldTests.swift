@@ -43,6 +43,6 @@ final class ScaffoldTests: XCTestCase {
     func testMacDashboardVersionMatchesIdentityRound() {
         let info = Bundle.main.infoDictionary
         XCTAssertEqual(info?["CFBundleShortVersionString"] as? String, "1.3")
-        XCTAssertEqual(info?["CFBundleVersion"] as? String, "4")
+        XCTAssertEqual(info?["CFBundleVersion"] as? String, "5")
     }
 }
